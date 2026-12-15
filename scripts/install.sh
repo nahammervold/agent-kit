@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
-shopt -s nullglob
 
 # Team installer for agent-kit.
-# Links shared skills, subagents, and plugin manifests into Antigravity (agy)
-# and Claude Code without clobbering personal customizations.
+# Syncs (copies) shared skills, subagents, and plugin files into Antigravity
+# (~/.gemini/config) and Claude Code (~/.claude) without clobbering personal
+# customizations. Copying instead of symlinking ensures skills remain readable
+# inside sandboxed workspaces outside this repository.
 
-SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-REPO_ROOT="$(cd -P "${SCRIPT_DIR}/.." && pwd -P)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 PLUGIN_NAME="agent-kit"
+MANIFEST_NAME=".agent-kit-manifest"
 
-AGY_CONFIG_DIR="${AGY_CONFIG_DIR:-${HOME}/.gemini/config}"
-CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}"
+AGY_CONFIG_DIR="${HOME}/.gemini/config"
+CLAUDE_CONFIG_DIR="${HOME}/.claude"
 
-TARGET_SPECIFIED=false
-INSTALL_AGY=false
-INSTALL_CLAUDE=false
+INSTALL_AGY=true
+INSTALL_CLAUDE=true
 UNINSTALL=false
 DRY_RUN=false
-FORCE=false
 
 usage() {
   cat <<EOF
@@ -26,10 +26,9 @@ Usage: $(basename "$0") [OPTIONS]
 
 Options:
   --all         Install for both Antigravity and Claude Code (default)
-  --agy         Install for Antigravity (${AGY_CONFIG_DIR})
-  --claude      Install for Claude Code (${CLAUDE_CONFIG_DIR})
-  --uninstall   Remove symlinks pointing into this repository
-  --force       Overwrite existing foreign symlinks (never overwrites regular files)
+  --agy         Install for Antigravity (~/.gemini/config) only
+  --claude      Install for Claude Code (~/.claude) only
+  --uninstall   Remove files managed by this repository
   --dry-run     Print planned actions without making changes
   -h, --help    Show this help message
 EOF
@@ -38,23 +37,19 @@ EOF
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --all)
-      TARGET_SPECIFIED=true
       INSTALL_AGY=true
       INSTALL_CLAUDE=true
       ;;
     --agy)
-      TARGET_SPECIFIED=true
       INSTALL_AGY=true
+      INSTALL_CLAUDE=false
       ;;
     --claude)
-      TARGET_SPECIFIED=true
+      INSTALL_AGY=false
       INSTALL_CLAUDE=true
       ;;
     --uninstall)
       UNINSTALL=true
-      ;;
-    --force)
-      FORCE=true
       ;;
     --dry-run)
       DRY_RUN=true
@@ -72,11 +67,6 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-if [[ "$TARGET_SPECIFIED" == false ]]; then
-  INSTALL_AGY=true
-  INSTALL_CLAUDE=true
-fi
-
 run() {
   if [[ "$DRY_RUN" == true ]]; then
     echo "[dry-run] $*"
@@ -85,14 +75,30 @@ run() {
   fi
 }
 
-is_our_target() {
-  local target="$1"
-  [[ "$target" == "${REPO_ROOT}" || "$target" == "${REPO_ROOT}/"* ]]
+is_in_manifest() {
+  local manifest="$1"
+  local rel_path="$2"
+  [[ -f "$manifest" ]] && grep -Fxq "$rel_path" "$manifest"
 }
 
-link_item() {
+is_our_legacy_symlink() {
+  local dest="$1"
+  if [[ -L "$dest" ]]; then
+    local target
+    target="$(readlink "$dest")"
+    [[ "$target" == "${REPO_ROOT}" || "$target" == "${REPO_ROOT}/"* ]]
+    return
+  fi
+  return 1
+}
+
+# Safely sync a single file or directory into dest, recording it in manifest.
+# Preserves any pre-existing unmanaged file/dir.
+sync_item() {
   local src="$1"
   local dest="$2"
+  local manifest="$3"
+  local key="$4"
   local dest_dir
   dest_dir="$(dirname "$dest")"
 
@@ -100,129 +106,211 @@ link_item() {
     run mkdir -p "$dest_dir"
   fi
 
-  if [[ -L "$dest" ]]; then
-    local current_target
-    current_target="$(readlink "$dest")"
-    if [[ "$current_target" == "$src" ]]; then
-      echo "  [ok] $dest -> $src"
-      return
+  if is_our_legacy_symlink "$dest"; then
+    echo "  [replace-symlink] $dest"
+    run rm "$dest"
+  elif [[ -e "$dest" || -L "$dest" ]]; then
+    if ! is_in_manifest "$manifest" "$key"; then
+      echo "  [skip] $dest already exists and is not managed by ${PLUGIN_NAME} (preserving local file)"
+      return 1
     fi
-    if is_our_target "$current_target" || [[ ! -e "$dest" ]] || [[ "$FORCE" == true ]]; then
-      echo "  [update] $dest -> $src (was $current_target)"
-      run rm "$dest"
-      run ln -s "$src" "$dest"
-    else
-      echo "  [skip] $dest points to foreign symlink $current_target (use --force to replace)"
-    fi
-  elif [[ -e "$dest" ]]; then
-    echo "  [skip] $dest already exists and is not a symlink (preserving local file)"
+    run rm -rf "$dest"
+  fi
+
+  echo "  [sync] $dest"
+  if [[ -d "$src" ]]; then
+    run cp -R "$src" "$dest"
   else
-    echo "  [link] $dest -> $src"
-    run ln -s "$src" "$dest"
+    run cp "$src" "$dest"
+  fi
+  return 0
+}
+
+write_manifest() {
+  local manifest="$1"
+  shift
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "[dry-run] update manifest $manifest"
+    return
+  fi
+  mkdir -p "$(dirname "$manifest")"
+  if [[ $# -eq 0 ]]; then
+    rm -f "$manifest"
+  else
+    printf '%s\n' "$@" > "$manifest"
   fi
 }
 
-unlink_if_ours() {
-  local dest="$1"
-  if [[ -L "$dest" ]]; then
-    local target
-    target="$(readlink "$dest")"
-    if is_our_target "$target"; then
-      echo "  [remove] $dest"
-      run rm "$dest"
-    fi
-  fi
-}
+prune_removed() {
+  local base_dir="$1"
+  local manifest="$2"
+  shift 2
+  local -a current_keys=("$@")
 
-cleanup_stale_links() {
-  local dir="$1"
-  [[ -d "$dir" ]] || return 0
-  local entry
-  for entry in "$dir"/*; do
-    [[ -L "$entry" ]] || continue
-    local target
-    target="$(readlink "$entry")"
-    if is_our_target "$target" && [[ ! -e "$target" ]]; then
-      echo "  [prune] $entry (target removed from repo)"
-      run rm "$entry"
+  [[ -f "$manifest" ]] || return 0
+  while IFS= read -r old_key; do
+    [[ -n "$old_key" ]] || continue
+    local keep=false
+    for k in "${current_keys[@]+"${current_keys[@]}"}"; do
+      if [[ "$k" == "$old_key" ]]; then
+        keep=true
+        break
+      fi
+    done
+    if [[ "$keep" == false ]]; then
+      local target="${base_dir}/${old_key}"
+      if [[ -e "$target" || -L "$target" ]]; then
+        echo "  [prune] $target"
+        run rm -rf "$target"
+      fi
     fi
-  done
+  done < "$manifest"
 }
 
 install_agy() {
   echo "Installing for Antigravity (${AGY_CONFIG_DIR})..."
-  # Link entire repo as a native Antigravity plugin (loads skills/, rules/, etc.)
-  link_item "${REPO_ROOT}" "${AGY_CONFIG_DIR}/plugins/${PLUGIN_NAME}"
+  local manifest="${AGY_CONFIG_DIR}/${MANIFEST_NAME}"
+  local -a managed=()
 
-  # Also link flat subagents into global agents/ for direct /agents discovery
+  # 1. Sync plugin directory (only runtime files, excluding .git/ and scripts/)
+  local plugin_dest="${AGY_CONFIG_DIR}/plugins/${PLUGIN_NAME}"
+  local plugin_key="plugins/${PLUGIN_NAME}"
+  if is_our_legacy_symlink "$plugin_dest"; then
+    echo "  [replace-symlink] $plugin_dest"
+    run rm "$plugin_dest"
+  elif [[ -e "$plugin_dest" || -L "$plugin_dest" ]]; then
+    if is_in_manifest "$manifest" "$plugin_key"; then
+      run rm -rf "$plugin_dest"
+    else
+      echo "  [skip] $plugin_dest exists and is not managed by ${PLUGIN_NAME}"
+      plugin_dest=""
+    fi
+  fi
+
+  if [[ -n "$plugin_dest" ]]; then
+    echo "  [sync] $plugin_dest"
+    run mkdir -p "$plugin_dest"
+    run cp "${REPO_ROOT}/plugin.json" "${plugin_dest}/plugin.json"
+    for sub in skills agents rules; do
+      if [[ -d "${REPO_ROOT}/${sub}" ]]; then
+        run cp -R "${REPO_ROOT}/${sub}" "${plugin_dest}/${sub}"
+      fi
+    done
+    managed+=("$plugin_key")
+  fi
+
+  # 2. Sync flat subagents into global agents/ for direct /agents discovery
   if [[ -d "${REPO_ROOT}/agents" ]]; then
-    local agent_file
     for agent_file in "${REPO_ROOT}/agents"/*.md; do
       [[ -f "$agent_file" ]] || continue
-      link_item "$agent_file" "${AGY_CONFIG_DIR}/agents/$(basename "$agent_file")"
+      local name
+      name="$(basename "$agent_file")"
+      local key="agents/${name}"
+      if sync_item "$agent_file" "${AGY_CONFIG_DIR}/${key}" "$manifest" "$key"; then
+        managed+=("$key")
+      fi
     done
   fi
-  cleanup_stale_links "${AGY_CONFIG_DIR}/agents"
+
+  prune_removed "$AGY_CONFIG_DIR" "$manifest" "${managed[@]+"${managed[@]}"}"
+  write_manifest "$manifest" "${managed[@]+"${managed[@]}"}"
 }
 
 uninstall_agy() {
   echo "Uninstalling from Antigravity (${AGY_CONFIG_DIR})..."
-  unlink_if_ours "${AGY_CONFIG_DIR}/plugins/${PLUGIN_NAME}"
+  local manifest="${AGY_CONFIG_DIR}/${MANIFEST_NAME}"
+  if [[ -f "$manifest" ]]; then
+    while IFS= read -r key; do
+      [[ -n "$key" ]] || continue
+      local target="${AGY_CONFIG_DIR}/${key}"
+      if [[ -e "$target" || -L "$target" ]]; then
+        echo "  [remove] $target"
+        run rm -rf "$target"
+      fi
+    done < "$manifest"
+    run rm -f "$manifest"
+  fi
+  # Also clean up any legacy symlinks from older versions
+  if is_our_legacy_symlink "${AGY_CONFIG_DIR}/plugins/${PLUGIN_NAME}"; then
+    echo "  [remove] ${AGY_CONFIG_DIR}/plugins/${PLUGIN_NAME}"
+    run rm "${AGY_CONFIG_DIR}/plugins/${PLUGIN_NAME}"
+  fi
   if [[ -d "${AGY_CONFIG_DIR}/agents" ]]; then
-    local entry
     for entry in "${AGY_CONFIG_DIR}/agents"/*; do
-      unlink_if_ours "$entry"
+      if is_our_legacy_symlink "$entry"; then
+        echo "  [remove] $entry"
+        run rm "$entry"
+      fi
     done
   fi
 }
 
 install_claude() {
   echo "Installing for Claude Code (${CLAUDE_CONFIG_DIR})..."
+  local manifest="${CLAUDE_CONFIG_DIR}/${MANIFEST_NAME}"
+  local -a managed=()
+
   if [[ -d "${REPO_ROOT}/skills" ]]; then
-    local skill_dir
     for skill_dir in "${REPO_ROOT}/skills"/*; do
       [[ -d "$skill_dir" && -f "${skill_dir}/SKILL.md" ]] || continue
-      link_item "$skill_dir" "${CLAUDE_CONFIG_DIR}/skills/$(basename "$skill_dir")"
+      local name
+      name="$(basename "$skill_dir")"
+      local key="skills/${name}"
+      if sync_item "$skill_dir" "${CLAUDE_CONFIG_DIR}/${key}" "$manifest" "$key"; then
+        managed+=("$key")
+      fi
     done
   fi
-  cleanup_stale_links "${CLAUDE_CONFIG_DIR}/skills"
 
   if [[ -d "${REPO_ROOT}/agents" ]]; then
-    local agent_file
     for agent_file in "${REPO_ROOT}/agents"/*.md; do
       [[ -f "$agent_file" ]] || continue
-      link_item "$agent_file" "${CLAUDE_CONFIG_DIR}/agents/$(basename "$agent_file")"
+      local name
+      name="$(basename "$agent_file")"
+      local key="agents/${name}"
+      if sync_item "$agent_file" "${CLAUDE_CONFIG_DIR}/${key}" "$manifest" "$key"; then
+        managed+=("$key")
+      fi
     done
   fi
-  cleanup_stale_links "${CLAUDE_CONFIG_DIR}/agents"
+
+  prune_removed "$CLAUDE_CONFIG_DIR" "$manifest" "${managed[@]+"${managed[@]}"}"
+  write_manifest "$manifest" "${managed[@]+"${managed[@]}"}"
 }
 
 uninstall_claude() {
   echo "Uninstalling from Claude Code (${CLAUDE_CONFIG_DIR})..."
-  local subdir entry
+  local manifest="${CLAUDE_CONFIG_DIR}/${MANIFEST_NAME}"
+  if [[ -f "$manifest" ]]; then
+    while IFS= read -r key; do
+      [[ -n "$key" ]] || continue
+      local target="${CLAUDE_CONFIG_DIR}/${key}"
+      if [[ -e "$target" || -L "$target" ]]; then
+        echo "  [remove] $target"
+        run rm -rf "$target"
+      fi
+    done < "$manifest"
+    run rm -f "$manifest"
+  fi
+  # Also clean up any legacy symlinks from older versions
   for subdir in skills agents; do
     if [[ -d "${CLAUDE_CONFIG_DIR}/${subdir}" ]]; then
       for entry in "${CLAUDE_CONFIG_DIR}/${subdir}"/*; do
-        unlink_if_ours "$entry"
+        if is_our_legacy_symlink "$entry"; then
+          echo "  [remove] $entry"
+          run rm "$entry"
+        fi
       done
     fi
   done
 }
 
 if [[ "$UNINSTALL" == true ]]; then
-  if [[ "$INSTALL_AGY" == true ]]; then
-    uninstall_agy
-  fi
-  if [[ "$INSTALL_CLAUDE" == true ]]; then
-    uninstall_claude
-  fi
+  [[ "$INSTALL_AGY" == true ]] && uninstall_agy
+  [[ "$INSTALL_CLAUDE" == true ]] && uninstall_claude
 else
-  if [[ "$INSTALL_AGY" == true ]]; then
-    install_agy
-  fi
-  if [[ "$INSTALL_CLAUDE" == true ]]; then
-    install_claude
-  fi
+  [[ "$INSTALL_AGY" == true ]] && install_agy
+  [[ "$INSTALL_CLAUDE" == true ]] && install_claude
 fi
 
 echo "Done."

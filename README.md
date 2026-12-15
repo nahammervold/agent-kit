@@ -17,7 +17,7 @@ agent-kit/
 ├── rules/
 │   └── AGENTS.md                # Shared team rules
 └── scripts/
-    ├── install.sh               # Team onboarding / symlink installer
+    ├── install.sh               # Team onboarding / sync installer
     └── validate.sh              # Local & CI portability validator
 ```
 
@@ -32,9 +32,10 @@ cd ~/git/agent-kit
 ```
 
 What `./scripts/install.sh` does:
-- **Antigravity (`agy`)**: Links this repo as a global plugin at `~/.gemini/config/plugins/agent-kit` (which automatically loads `skills/` and `rules/AGENTS.md`) and links each `agents/*.md` into `~/.gemini/config/agents/`.
-- **Claude Code**: Links each `skills/<name>` into `~/.claude/skills/` and each `agents/<name>.md` into `~/.claude/agents/`. *(Note: `rules/AGENTS.md` is auto-loaded by Antigravity only; for Claude Code, reference or import it in your project's `CLAUDE.md` or `~/.claude/CLAUDE.md` if desired.)*
-- Existing personal files and foreign symlinks in `~/.gemini/config/` and `~/.claude/` are never overwritten unless `--force` is passed for symlinks.
+- **Antigravity (`agy`)**: Copies the plugin files (`plugin.json`, `skills/`, `agents/`, `rules/`) into `~/.gemini/config/plugins/agent-kit` (which automatically loads `skills/` and `rules/AGENTS.md`) and copies each `agents/*.md` into `~/.gemini/config/agents/`.
+- **Claude Code**: Copies each `skills/<name>` into `~/.claude/skills/` and each `agents/<name>.md` into `~/.claude/agents/`. *(Note: `rules/AGENTS.md` is auto-loaded by Antigravity only; for Claude Code, reference or import it in your project's `CLAUDE.md` or `~/.claude/CLAUDE.md` if desired.)*
+- Files are **copied rather than symlinked** so sandboxed sessions in other workspaces can read `SKILL.md` directly without hitting outside-workspace symlink restrictions.
+- Managed files are tracked in `.agent-kit-manifest` so personal (unmanaged) files are never overwritten and removed items are pruned on re-install.
 
 ### Useful Flags
 
@@ -42,19 +43,15 @@ What `./scripts/install.sh` does:
 ./scripts/install.sh --dry-run     # Preview changes without modifying anything
 ./scripts/install.sh --agy         # Install for Antigravity only
 ./scripts/install.sh --claude      # Install for Claude Code only
-./scripts/install.sh --force       # Replace existing foreign symlinks
-./scripts/install.sh --uninstall   # Cleanly remove all symlinks from this repo
+./scripts/install.sh --uninstall   # Cleanly remove all files managed by this repo
 ```
 
 ### Staying Up to Date
 
 ```bash
 cd ~/git/agent-kit
-git pull
-./scripts/install.sh               # Picks up newly added skills/agents and prunes removed ones
+git pull && ./scripts/install.sh
 ```
-
-*(Edits to existing skills/agents take effect immediately on `git pull` because they are symlinked.)*
 
 ## Authoring Guidelines
 
