@@ -47,6 +47,7 @@ For each slice in the plan:
 
 ## Finishing Up
 
+- Update relevant project documentation (`README.md`, API/architecture docs, config/env examples) if behavior, setup, configuration, or public interfaces changed.
 - Review `git status` and `git diff` to ensure no debug statements, stray files, or secrets were introduced.
 - Report the exact test and linter commands run and their results.
 - Suggest running `pr-review` (or the `code-reviewer` subagent) next before opening a PR.

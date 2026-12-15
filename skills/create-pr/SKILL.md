@@ -16,8 +16,9 @@ Create a clean, well-documented **Draft PR** by default so the author can review
    - Verify you are on a feature branch (not `main`/`master`).
    - Check `git status` and `git diff` for untracked files, debug code, or accidental secrets/env files. Never commit secrets or credentials.
    - If there are uncommitted changes, confirm with the user whether to commit them (with a clean, descriptive commit message) before pushing.
-2. **Verify tests & linters**:
+2. **Verify tests, linters & docs**:
    - Confirm the relevant test suite and linters have been run on the final commits and passed. Report the exact commands run.
+   - Verify project documentation (`README.md`, API docs, config/env examples) is up to date if behavior, setup, configuration, or public interfaces changed.
 3. **Review full branch diff**:
    - Inspect `git log <base>..HEAD` and `git diff <base>...HEAD` so the PR description accurately reflects *all* commits on the branch, not just the latest one.
 
