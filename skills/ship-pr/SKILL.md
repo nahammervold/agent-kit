@@ -36,4 +36,5 @@ If any gate fails, stop and report exactly what is blocking the merge.
   - `Squash and merge + delete branch` (`gh pr merge <pr> --squash --delete-branch`)
   - `Merge commit + delete branch` (`gh pr merge <pr> --merge --delete-branch`)
 - After merging, verify the PR state is `MERGED`, switch back to the default branch (`git checkout main` or `master`), pull the latest changes (`git pull`), and prune stale local/remote refs if needed.
+- If a ticket is linked and a ticketing MCP server is available, offer to transition/update the ticket (never mutate external tickets without user confirmation).
 - Never bypass branch protections (`--admin`) unless explicitly instructed by the user.

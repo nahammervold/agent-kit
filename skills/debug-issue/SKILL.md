@@ -15,6 +15,8 @@ Follow a disciplined, evidence-driven debugging loop—never guess blindly or pa
 
 1. **Gather evidence (do not assume)**:
    - Collect the exact error message, stack trace, logs, failing command, and environment details. If critical reproduction context is missing, ask focused clarifying questions first.
+   - **Use available MCP integrations safely**: If ticketing, observability, logging, metrics, error-tracking, or production-query MCP servers are available, query relevant tickets, traces, logs, and metrics (and pass the gathered context along if delegating to `debugger`).
+     - **Production safety guardrails**: Keep all production queries **strictly read-only** and tightly bounded (time range, limit/filters) to avoid impacting live systems. Never mutate production state, and never copy PII, credentials, or sensitive customer data into code, tests, commits, or PRs.
    - Check recent changes (`git log -n 10 --oneline`, `git diff`) when investigating a regression.
 2. **Reproduce deterministically**:
    - Reproduce the failure locally before changing production code.
