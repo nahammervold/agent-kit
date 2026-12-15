@@ -75,6 +75,35 @@ run() {
   fi
 }
 
+check_dependencies() {
+  echo "Checking dependencies..."
+  local missing_required=0
+
+  if command -v git >/dev/null 2>&1; then
+    echo "  [ok] git ($(git --version | awk '{print $3}'))"
+  else
+    echo "  [missing] git (required for syncing updates) — install via: brew install git (macOS) or https://git-scm.com/downloads" >&2
+    missing_required=1
+  fi
+
+  if command -v python3 >/dev/null 2>&1; then
+    echo "  [ok] python3 ($(python3 --version 2>&1 | awk '{print $2}'))"
+  else
+    echo "  [warn] python3 not found (needed for ./scripts/validate.sh) — install via: brew install python3 (macOS) or your system package manager" >&2
+  fi
+
+  if command -v gh >/dev/null 2>&1; then
+    echo "  [ok] gh ($(gh --version | head -n 1 | awk '{print $3}'))"
+  else
+    echo "  [warn] gh (GitHub CLI) not found (needed for create-pr and ship-pr skills) — install via: brew install gh (macOS) or https://cli.github.com/" >&2
+  fi
+
+  if [[ "$missing_required" -ne 0 ]]; then
+    echo "ERROR: Missing required dependencies listed above." >&2
+    exit 1
+  fi
+}
+
 is_in_manifest() {
   local manifest="$1"
   local rel_path="$2"
@@ -321,6 +350,7 @@ if [[ "$UNINSTALL" == true ]]; then
   [[ "$INSTALL_AGY" == true ]] && uninstall_agy
   [[ "$INSTALL_CLAUDE" == true ]] && uninstall_claude
 else
+  check_dependencies
   [[ "$INSTALL_AGY" == true ]] && install_agy
   [[ "$INSTALL_CLAUDE" == true ]] && install_claude
 fi

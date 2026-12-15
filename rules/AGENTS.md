@@ -3,3 +3,4 @@
 - Prefer minimal, well-tested changes that match the surrounding codebase conventions.
 - Never commit secrets, credentials, or local environment files.
 - When running tests or linters, report the exact command run and whether it passed.
+- Every project must have an idempotent setup/install script (e.g., `scripts/setup.sh` or `scripts/install.sh`) that checks all required tools and dependencies, installs them when safe/possible, and prints clear installation instructions for anything it cannot auto-install. Keep this script updated whenever a new tool, runtime, or dependency is added.

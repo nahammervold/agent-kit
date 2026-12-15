@@ -46,6 +46,7 @@ Focus on long-term code health—prefer **less code** over clever code:
 - **Reduce Code & Complexity**: Flag dead code, duplicated logic, overly deep nesting, redundant wrappers, and verbose implementations that can be replaced with simpler standard-library or existing helpers.
 - **Design Patterns (Pragmatic Only)**: Suggest a pattern (e.g., strategy, state machine, adapter, dependency injection, builder) *only* when it meaningfully reduces branching, coupling, or duplication—never for its own sake.
 - **Readability & Maintainability**: Unclear naming, confusing control flow, magic numbers, hidden side effects, or changes that diverge from repository conventions.
+- **Setup & Onboarding**: If the PR bootstraps a new project or adds new tools, runtimes, or dependencies, verify the project's idempotent setup/install script checks for them and either installs them or prints clear install instructions.
 - **Test Coverage**: Verify new logic, edge cases, failure paths, and concurrency/regression scenarios have focused, deterministic tests (not brittle mocks of implementation details).
 
 ---
