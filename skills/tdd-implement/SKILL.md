@@ -38,8 +38,11 @@ For each slice in the plan:
    - Implement the simplest, smallest change that makes the failing tests pass.
    - Match surrounding codebase conventions; avoid speculative abstractions or unrelated edits.
    - Re-run the test command and verify all tests pass.
-3. **Refactor — Simplify while green**:
+3. **Refactor — Simplify & evaluate design while green**:
    - Remove duplication, flatten deep nesting, and reduce code where possible without changing behavior.
+   - **Evaluate existing design patterns**: Check whether the existing pattern still makes sense for the new behavior or is fighting the change (e.g., growing `if`/`switch` chains, tight coupling, leaky abstractions, or premature over-abstraction that should be collapsed).
+     - If a local pattern refactor (e.g., strategy, state machine, adapter, dependency injection, or removing an unnecessary layer) meaningfully simplifies the code within the current scope, perform it while green.
+     - If fixing the existing pattern requires a broader structural refactor across unrelated modules, **pause and flag it to the user** with a concise recommendation (refactor now vs. follow-up PR) rather than silently expanding scope.
    - Re-run the full relevant test suite and linters/type-checkers to confirm everything stays green.
 
 ## Finishing Up
