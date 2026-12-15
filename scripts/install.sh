@@ -274,6 +274,18 @@ install_claude() {
     done
   fi
 
+  if [[ -d "${REPO_ROOT}/rules" ]]; then
+    for rule_file in "${REPO_ROOT}/rules"/*.md; do
+      [[ -f "$rule_file" ]] || continue
+      local name
+      name="$(basename "$rule_file")"
+      local key="rules/${PLUGIN_NAME}-${name}"
+      if sync_item "$rule_file" "${CLAUDE_CONFIG_DIR}/${key}" "$manifest" "$key"; then
+        managed+=("$key")
+      fi
+    done
+  fi
+
   prune_removed "$CLAUDE_CONFIG_DIR" "$manifest" "${managed[@]+"${managed[@]}"}"
   write_manifest "$manifest" "${managed[@]+"${managed[@]}"}"
 }

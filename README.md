@@ -33,7 +33,7 @@ cd ~/git/agent-kit
 
 What `./scripts/install.sh` does:
 - **Antigravity (`agy`)**: Copies the plugin files (`plugin.json`, `skills/`, `agents/`, `rules/`) into `~/.gemini/config/plugins/agent-kit` (which automatically loads `skills/` and `rules/AGENTS.md`) and copies each `agents/*.md` into `~/.gemini/config/agents/`.
-- **Claude Code**: Copies each `skills/<name>` into `~/.claude/skills/` and each `agents/<name>.md` into `~/.claude/agents/`. *(Note: `rules/AGENTS.md` is auto-loaded by Antigravity only; for Claude Code, reference or import it in your project's `CLAUDE.md` or `~/.claude/CLAUDE.md` if desired.)*
+- **Claude Code**: Copies each `skills/<name>` into `~/.claude/skills/`, each `agents/<name>.md` into `~/.claude/agents/`, and each `rules/*.md` into `~/.claude/rules/agent-kit-<name>.md` (auto-loaded globally without modifying your personal `~/.claude/CLAUDE.md`).
 - Files are **copied rather than symlinked** so sandboxed sessions in other workspaces can read `SKILL.md` directly without hitting outside-workspace symlink restrictions.
 - Managed files are tracked in `.agent-kit-manifest` so personal (unmanaged) files are never overwritten and removed items are pruned on re-install.
 

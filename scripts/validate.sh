@@ -158,6 +158,16 @@ if agents_dir.exists():
         if "tools" in fm or "model" in fm:
             warn(f"{entry}: contains 'tools' or 'model' frontmatter — tool/model names differ between agy and Claude Code")
 
+# 4. Validate rules/
+rules_dir = root / "rules"
+if rules_dir.exists():
+    for entry in sorted(rules_dir.iterdir()):
+        if entry.name.startswith(".") or not entry.is_file() or entry.suffix != ".md":
+            continue
+        first_line = entry.read_text(encoding="utf-8").splitlines()[:1]
+        if first_line and first_line[0].strip() == "---":
+            warn(f"{entry}: contains YAML frontmatter — rule frontmatter schemas differ between agy and Claude Code; prefer plain Markdown for shared rules")
+
 print(f"Validation complete: {errors} error(s), {warnings} warning(s).")
 sys.exit(0 if errors == 0 else 1)
 PY
