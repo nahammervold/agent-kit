@@ -53,6 +53,27 @@ cd ~/git/agent-kit
 git pull && ./scripts/install.sh
 ```
 
+## Included Workflow Catalog
+
+Built around a full **Plan → TDD → Review → Fix → Draft PR → Ship** loop:
+
+### Skills
+| Skill | Purpose |
+| :--- | :--- |
+| `plan-feature` | Explores the codebase and produces a minimal, TDD-ready implementation plan |
+| `tdd-implement` | Implements a plan step-by-step using strict Red → Green → Refactor cycles |
+| `pr-review` | 3-pass diff audit (security, concurrency, memory, upgrades, performance, simplification, tests) |
+| `address-review` | Triages review findings, adds regression tests, applies fixes, and re-verifies |
+| `create-pr` | Runs pre-flight checks, pushes branch, and opens a **Draft PR** via `gh` |
+| `ship-pr` | Marks PR ready, assigns reviewers, verifies CI/approvals, and confirms merge (defaults to rebase + delete branch) |
+
+### Subagents
+| Subagent | Role |
+| :--- | :--- |
+| `planner` | Read-only codebase exploration & TDD architecture planner |
+| `test-engineer` | TDD & edge-case/regression test design specialist |
+| `code-reviewer` | Rigorous multi-pass read-only code reviewer |
+
 ## Authoring Guidelines
 
 ### Adding a Skill
