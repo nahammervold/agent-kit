@@ -26,7 +26,7 @@ agent-kit/
 Clone this repo anywhere on your machine (for example `~/git/agent-kit`) and run the installer:
 
 ```bash
-git clone <your-repo-url> ~/git/agent-kit
+git clone https://github.com/nahammervold/agent-kit.git ~/git/agent-kit
 cd ~/git/agent-kit
 ./scripts/install.sh
 ```
@@ -73,6 +73,21 @@ Built around a full **Plan → TDD → Review → Fix → Draft PR → Ship** lo
 | `planner` | Read-only codebase exploration & TDD architecture planner |
 | `test-engineer` | TDD & edge-case/regression test design specialist |
 | `code-reviewer` | Rigorous multi-pass read-only code reviewer |
+
+## Example Workflow (Antigravity & Claude Code)
+
+Natural-language prompts auto-activate the right skill in **both** tools. If you prefer explicit invocation, name the skill/subagent in Antigravity (`agy`) or use `/<skill-name>` slash commands in Claude Code.
+
+| Stage | Antigravity (`agy`) Prompt | Claude Code Prompt | What Happens |
+| :--- | :--- | :--- | :--- |
+| **1. Plan** | `Use plan-feature to plan adding rate limiting to the /api/search endpoint.` | `/plan-feature add rate limiting to the /api/search endpoint` | Explores codebase (can delegate to `planner`), evaluates existing design patterns, and prompts you in chat with a **Decision Brief** + clarifying questions (assumes you won't read a long plan doc). |
+| **2. Implement (TDD)** | `Implement the approved plan using tdd-implement.` | `/tdd-implement` | Runs strict **Red → Green → Refactor** per slice, extends existing tests first, follows the fast CI test pyramid (**Unit** complete, **Integration** lean, **E2E** minimal), and evaluates whether existing patterns should be refactored while green. |
+| **3. Agent Review** | `Run pr-review on this branch.` *(or delegate via `/agents` → `code-reviewer`)* | `/pr-review` *(or `Use the code-reviewer agent to review this branch`)* | Runs a 3-pass audit covering security, concurrency, memory, upgrade/downgrade safety, performance, simplification, design patterns, setup scripts, and test coverage. |
+| **4. Address Issues** | `Use address-review to fix the review findings.` | `/address-review` | Triages `Blocker`/`High`/`Suggestion` findings, adds regression tests at the lowest test-pyramid tier first, applies minimal fixes, and re-verifies tests & linters. |
+| **5. Create Draft PR** | `Use create-pr to open a draft PR.` | `/create-pr` | Runs pre-flight checks, pushes branch, and opens a **Draft PR** via `gh pr create --draft` with summary, test plan, and rollout/rollback notes. |
+| **6. Manual Review → Assign → Merge** | *(Review the Draft PR yourself on GitHub, then:)*<br>`Use ship-pr to mark ready and assign @teammate.`<br>*(Once approved:)*<br>`Use ship-pr to merge this PR.` | *(Review the Draft PR yourself on GitHub, then:)*<br>`/ship-pr mark ready and assign @teammate`<br>*(Once approved:)*<br>`/ship-pr merge` | Marks ready (`gh pr ready`), assigns reviewers (`gh pr edit --add-reviewer`), verifies CI + approvals + no conflicts, and **asks to confirm before merging** (recommending **Rebase and merge + delete branch**). |
+
+> **Tip:** You can also just describe what you want in plain English in either tool (e.g., *"Plan this feature"*, *"Implement using TDD"*, *"Review my diff"*, *"Open a draft PR"*, *"Assign @alice and mark ready"*)—both `agy` and Claude Code match the skill `description` automatically.
 
 ## Authoring Guidelines
 
