@@ -27,7 +27,7 @@ Run three targeted passes over the diff (skipping checks that clearly don't appl
 3. **Pass 3 — Simplification, Design, Readability & Test Coverage**
    - **Prefer less code**: Identify dead code, duplication, unnecessary indirection, and verbose logic that can be simplified.
    - **Pragmatic design patterns**: Recommend a pattern only when it genuinely reduces complexity, coupling, or branching—never introduce abstractions without clear payoff.
-   - **Readability, maintainability & docs**: Naming, clarity, cohesion, alignment with surrounding codebase conventions, ensuring the project's setup/install script is updated whenever new tools/runtimes/dependencies are added, and verifying project docs (`README.md`, API/config docs) stay in sync with behavior or interface changes.
+   - **Readability, maintainability & docs**: Naming, clarity, cohesion, alignment with surrounding codebase conventions, idiomatic doc comments on all public/exported classes, types, interfaces, functions, and methods, ensuring the project's setup/install script is updated whenever new tools/runtimes/dependencies are added, and verifying project docs (`README.md`, API/config docs) stay in sync with behavior or interface changes.
    - **Test coverage**: Check that new behavior, edge cases, and failure paths are covered by focused, deterministic tests.
 
 ## Output Rules
