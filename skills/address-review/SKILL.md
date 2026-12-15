@@ -17,7 +17,8 @@ Systematically triage, fix, and verify findings from an agent review (`pr-review
    - Verify each finding against the actual code—push back clearly with evidence if a finding is a false positive or out of scope rather than blindly applying it.
    - Fix **Blocker** and **High** items first; apply **Suggestion** and **Nit** items when they clearly simplify or improve the code (ask the user if a suggestion expands scope).
 2. **Fix with regression tests (TDD)**:
-   - For bugs, edge cases, security issues, or race conditions, write or update a test that reproduces the issue first, confirm it fails, then apply the minimal fix.
+   - For bugs, edge cases, security issues, or race conditions, check existing test files first and prefer extending them over creating new files.
+   - Add the regression test at the lowest test-pyramid tier that reproduces the bug (**Unit** > **Integration** > **E2E**) to keep CI fast, confirm it fails, then apply the minimal fix.
    - Prefer reducing code complexity over piling on workarounds.
 3. **Re-verify**:
    - Run the full relevant test suite and linters/type-checkers, reporting the exact commands and pass/fail results.

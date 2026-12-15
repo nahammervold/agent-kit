@@ -16,12 +16,22 @@ Execute the plan in small, disciplined **Red → Green → Refactor** cycles. Ne
 2. Identify the repository's exact test and linter commands and run the relevant baseline tests to confirm a clean starting state.
 3. Ensure you are on an appropriate feature branch (not committing directly to `main`/`master` unless explicitly requested).
 
+## Test Pyramid & CI Speed Strategy
+
+Keep CI/CD pipelines as fast as possible while maintaining complete coverage:
+
+- **Check existing tests first**: Always inspect existing test files and suites before writing new ones. Prefer extending existing test files, tables, or fixtures rather than creating new files or duplicating setup.
+- **Unit tests (complete coverage)**: Put the vast majority of tests here—cover all business logic, branches, boundary/edge cases, error paths, and regressions with fast, isolated, deterministic unit tests.
+- **Integration tests (only what's needed)**: Add integration tests strictly for real component boundaries (DB queries, migrations, wire/API contracts, cross-component concurrency) that unit tests cannot prove.
+- **E2E tests (minimal)**: Keep E2E to the smallest set of critical end-to-end flows. Never push edge-case permutations into E2E when unit or integration tests can cover them.
+
 ## Per-Step TDD Loop
 
 For each slice in the plan:
 
 1. **Red — Write failing tests first**:
-   - Add focused, deterministic tests covering the new behavior, boundary/edge cases, and expected failure paths.
+   - Check existing tests for the target module and extend them where appropriate before creating new test files.
+   - Place each test at the lowest pyramid tier (Unit → Integration → E2E) that proves the behavior.
    - For complex test matrices or concurrency/regression scenarios, you may consult the `test-engineer` subagent if available.
    - Run the test command and **verify the new tests fail for the expected reason**.
 2. **Green — Write minimal passing code**:
