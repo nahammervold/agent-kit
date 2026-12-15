@@ -1,0 +1,7 @@
+{
+  "name": "agent-kit",
+  "displayName": "Agent Kit",
+  "version": "0.1.0",
+  "description": "Shared team skills, subagents, and rules for Antigravity and Claude Code.",
+  "keywords": ["skills", "agents", "team"]
+}

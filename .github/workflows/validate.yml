@@ -1,0 +1,46 @@
+name: Validate agent-kit
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint shell scripts
+        run: shellcheck scripts/*.sh
+      - name: Run portability & manifest validation
+        run: ./scripts/validate.sh
+      - name: Smoke-test installer
+        run: |
+          TMP_HOME="$(mktemp -d)"
+          trap 'rm -rf "$TMP_HOME"' EXIT
+
+          # Dry-run creates nothing
+          HOME="$TMP_HOME" ./scripts/install.sh --dry-run
+          test ! -e "$TMP_HOME/.gemini/config/plugins/agent-kit"
+          test ! -e "$TMP_HOME/.claude/skills/pr-review"
+
+          # Pre-seed a live foreign symlink that must NOT be overwritten
+          mkdir -p "$TMP_HOME/.claude/agents"
+          touch "$TMP_HOME/foreign-agent.md"
+          ln -s "$TMP_HOME/foreign-agent.md" "$TMP_HOME/.claude/agents/code-reviewer.md"
+
+          # Install and verify idempotency
+          HOME="$TMP_HOME" ./scripts/install.sh
+          HOME="$TMP_HOME" ./scripts/install.sh
+          test -L "$TMP_HOME/.gemini/config/plugins/agent-kit"
+          test -L "$TMP_HOME/.claude/skills/pr-review"
+          test "$(readlink "$TMP_HOME/.claude/agents/code-reviewer.md")" = "$TMP_HOME/foreign-agent.md"
+
+          # Uninstall removes only our symlinks
+          HOME="$TMP_HOME" ./scripts/install.sh --uninstall
+          test ! -e "$TMP_HOME/.gemini/config/plugins/agent-kit"
+          test ! -e "$TMP_HOME/.claude/skills/pr-review"
+          test -L "$TMP_HOME/.claude/agents/code-reviewer.md"
