@@ -66,6 +66,7 @@ Built around a full **Plan → TDD → Review → Fix → Draft PR → Ship** lo
 | `address-review` | Triages review findings, adds regression tests, applies fixes, and re-verifies |
 | `create-pr` | Runs pre-flight checks, pushes branch, and opens a **Draft PR** via `gh` |
 | `ship-pr` | Marks PR ready, assigns reviewers, verifies CI/approvals, and confirms merge (defaults to rebase + delete branch) |
+| `debug-issue` | Evidence-driven debugging loop (reproduce → isolate root cause → regression test → minimal fix) |
 
 ### Subagents
 | Subagent | Role |
@@ -73,6 +74,7 @@ Built around a full **Plan → TDD → Review → Fix → Draft PR → Ship** lo
 | `planner` | Read-only codebase exploration & TDD architecture planner |
 | `test-engineer` | TDD & edge-case/regression test design specialist |
 | `code-reviewer` | Rigorous multi-pass read-only code reviewer |
+| `debugger` | Read-only root-cause investigation specialist for bugs, flaky tests, and regressions |
 
 ## Example Workflow (Antigravity & Claude Code)
 
