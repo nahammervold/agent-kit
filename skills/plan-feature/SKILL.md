@@ -26,10 +26,12 @@ Create a clear, minimal, TDD-ready implementation plan before making any code ed
 
 ## Output Format
 
-Present the plan concisely with:
-- **Goal & Scope** (what is in and explicitly out of scope)
-- **Key Decisions & Trade-offs** (including upgrade/downgrade or security notes if applicable)
-- **Ordered TDD Steps** (test cases → implementation → verification per step)
-- **Open Questions** (if any remain before implementation)
+**Assume the user will not read a long plan.** Never tell the user to read a separate plan file to find decisions. Lead your response directly in chat with a tight, scannable prompt containing everything they need to approve or redirect:
 
-Wait for user confirmation before starting implementation unless the user explicitly asked to proceed immediately.
+- **TL;DR (2–3 sentences)**: What will change, what's out of scope, and the overall approach.
+- **Decisions & Trade-offs**: Only the meaningful choices, each with a clear `(Recommended)` option.
+- **Risks & Compatibility**: Security, concurrency, performance, or upgrade/downgrade callouts (or explicitly `None`).
+- **Clarifying Questions**: Numbered, concrete questions with recommended defaults for any ambiguity—never guess silently.
+- **Test Plan Summary**: Quick count/scope across **Unit**, **Integration**, and **E2E** (noting existing test files being extended).
+
+Keep the detailed **Ordered TDD Steps** (test cases → files → verification command) concise underneath as reference for implementation. Wait for user confirmation before starting implementation unless the user explicitly asked to proceed immediately.
