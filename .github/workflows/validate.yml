@@ -32,15 +32,20 @@ jobs:
           touch "$TMP_HOME/foreign-agent.md"
           ln -s "$TMP_HOME/foreign-agent.md" "$TMP_HOME/.claude/agents/code-reviewer.md"
 
-          # Install and verify idempotency
+          # Install and verify idempotency (copied, not symlinked)
           HOME="$TMP_HOME" ./scripts/install.sh
           HOME="$TMP_HOME" ./scripts/install.sh
-          test -L "$TMP_HOME/.gemini/config/plugins/agent-kit"
-          test -L "$TMP_HOME/.claude/skills/pr-review"
+          test -d "$TMP_HOME/.gemini/config/plugins/agent-kit"
+          test ! -L "$TMP_HOME/.gemini/config/plugins/agent-kit"
+          test -f "$TMP_HOME/.gemini/config/plugins/agent-kit/skills/pr-review/SKILL.md"
+          test -d "$TMP_HOME/.claude/skills/pr-review"
+          test ! -L "$TMP_HOME/.claude/skills/pr-review"
+          test -f "$TMP_HOME/.claude/rules/agent-kit-AGENTS.md"
           test "$(readlink "$TMP_HOME/.claude/agents/code-reviewer.md")" = "$TMP_HOME/foreign-agent.md"
 
-          # Uninstall removes only our symlinks
+          # Uninstall removes only managed files and preserves foreign files
           HOME="$TMP_HOME" ./scripts/install.sh --uninstall
           test ! -e "$TMP_HOME/.gemini/config/plugins/agent-kit"
           test ! -e "$TMP_HOME/.claude/skills/pr-review"
+          test ! -e "$TMP_HOME/.claude/rules/agent-kit-AGENTS.md"
           test -L "$TMP_HOME/.claude/agents/code-reviewer.md"
