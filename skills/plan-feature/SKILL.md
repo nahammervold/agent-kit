@@ -35,4 +35,4 @@ Create a clear, minimal, TDD-ready implementation plan before making any code ed
 - **Clarifying Questions**: Numbered, concrete questions with recommended defaults for any ambiguity—never guess silently.
 - **Test Plan Summary**: Quick count/scope across **Unit**, **Integration**, and **E2E** (noting existing test files being extended).
 
-Keep the detailed **Ordered TDD Steps** (test cases → files → verification command) concise underneath as reference for implementation. Wait for user confirmation before starting implementation unless the user explicitly asked to proceed immediately.
+Keep the detailed **Ordered TDD Steps** (test cases → files → verification command) concise underneath as reference for implementation. At the end, **ask the user if they want the plan saved to a `.md` file** (suggesting a default path such as `.agent-plans/<feature-slug>.md` or a scratch/gitignored location, especially useful when splitting into multiple tasks/PRs—never write a plan `.md` file into the repo without confirmation). Wait for user confirmation before starting implementation unless the user explicitly asked to proceed immediately.
