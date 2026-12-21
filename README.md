@@ -55,11 +55,12 @@ git pull && ./scripts/install.sh
 
 ## Included Workflow Catalog
 
-Built around a full **Plan → TDD → Review → Fix → Draft PR → Ship** loop:
+Built around a full **Scaffold → Plan → TDD → Review → Fix → Draft PR → Ship** loop:
 
 ### Skills
 | Skill | Purpose |
 | :--- | :--- |
+| `scaffold-project` | Bootstraps a new repo or PWA with idempotent `scripts/setup.sh`, docs, tests, and linting |
 | `plan-feature` | Explores the codebase and produces a minimal, TDD-ready implementation plan |
 | `tdd-implement` | Implements a plan step-by-step using strict Red → Green → Refactor cycles |
 | `pr-review` | 3-pass diff audit (security, concurrency, memory, upgrades, performance, simplification, tests) |
@@ -82,6 +83,7 @@ Natural-language prompts auto-activate the right skill in **both** tools. If you
 
 | Stage | Antigravity (`agy`) Prompt | Claude Code Prompt | What Happens |
 | :--- | :--- | :--- | :--- |
+| **0. Scaffold** | `Use scaffold-project to bootstrap a new Vite + TypeScript PWA.` | `/scaffold-project bootstrap a new Vite + TypeScript PWA` | Confirms stack, generates `.gitignore`, `README.md`, idempotent `scripts/setup.sh`, strict config, smoke test, and optional PWA setup, then verifies build & tests. |
 | **1. Plan** | `Use plan-feature to plan adding rate limiting to the /api/search endpoint.` | `/plan-feature add rate limiting to the /api/search endpoint` | Explores codebase (can delegate to `planner`), evaluates existing design patterns, and prompts you in chat with a **Decision Brief** + clarifying questions (assumes you won't read a long plan doc). |
 | **2. Implement (TDD)** | `Implement the approved plan using tdd-implement.` | `/tdd-implement` | Runs strict **Red → Green → Refactor** per slice, extends existing tests first, follows the fast CI test pyramid (**Unit** complete, **Integration** lean, **E2E** minimal), and evaluates whether existing patterns should be refactored while green. |
 | **3. Agent Review** | `Run pr-review on this branch.` *(or delegate via `/agents` → `code-reviewer`)* | `/pr-review` *(or `Use the code-reviewer agent to review this branch`)* | Runs a 3-pass audit covering security, concurrency, memory, upgrade/downgrade safety, performance, simplification, design patterns, setup scripts, and test coverage. |
