@@ -82,6 +82,7 @@ def parse_frontmatter(path: pathlib.Path) -> dict[str, str] | None:
 # 1. Validate JSON manifests
 manifests = [root / "plugin.json", root / ".claude-plugin" / "plugin.json"]
 manifest_names: list[str] = []
+manifest_descs: list[str] = []
 for path in manifests:
     if not path.exists():
         err(f"Missing manifest: {path}")
@@ -99,9 +100,14 @@ for path in manifests:
         err(f"Missing or invalid 'name' field in {path}")
         continue
     manifest_names.append(name.strip())
+    desc = data.get("description")
+    if isinstance(desc, str) and desc.strip():
+        manifest_descs.append(desc.strip())
 
 if len(set(manifest_names)) > 1:
     err(f"Plugin names mismatch across manifests: {manifest_names}")
+if len(set(manifest_descs)) > 1:
+    err(f"Plugin descriptions mismatch across manifests: {manifest_descs}")
 
 # 2. Validate skills/
 skills_dir = root / "skills"
@@ -149,6 +155,8 @@ if agents_dir.exists():
         if not name:
             err(f"{entry}: frontmatter 'name' is missing or empty")
         else:
+            if name != entry.stem:
+                err(f"{entry}: frontmatter name '{name}' does not match filename stem '{entry.stem}'")
             if name in seen_agent_names:
                 err(f"{entry}: duplicate agent name '{name}' (already defined in {seen_agent_names[name]})")
             else:
@@ -171,3 +179,10 @@ if rules_dir.exists():
 print(f"Validation complete: {errors} error(s), {warnings} warning(s).")
 sys.exit(0 if errors == 0 else 1)
 PY
+
+# 5. Lint shell scripts locally when shellcheck is available (matches CI)
+if command -v shellcheck >/dev/null 2>&1; then
+  shellcheck "${REPO_ROOT}"/scripts/*.sh
+else
+  echo "WARN:  shellcheck not found — skipping shell lint (install via: brew install shellcheck)" >&2
+fi

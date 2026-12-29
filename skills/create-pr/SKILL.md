@@ -15,7 +15,7 @@ Create a clean, well-documented **Draft PR** by default so the author can review
 1. **Inspect branch & working tree**:
    - Verify you are on a feature branch (not `main`/`master`).
    - Check `git status` and `git diff` for untracked files, debug code, or accidental secrets/env files. Never commit secrets or credentials.
-   - If there are uncommitted changes, confirm with the user whether to commit them (with a clean, descriptive commit message) before pushing.
+   - If there are uncommitted changes, confirm with the user whether to commit them (with a clean, descriptive commit message) before pushing. Stage files intentionally rather than running a blind `git add -A` when untracked files are present.
 2. **Verify tests, linters & docs**:
    - Confirm the relevant test suite and linters have been run on the final commits and passed. Report the exact commands run.
    - Verify project documentation (`README.md`, API docs, config/env examples) is up to date if behavior, setup, configuration, or public interfaces changed.

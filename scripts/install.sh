@@ -7,8 +7,8 @@ set -euo pipefail
 # customizations. Copying instead of symlinking ensures skills remain readable
 # inside sandboxed workspaces outside this repository.
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO_ROOT="$(cd -P "${SCRIPT_DIR}/.." && pwd -P)"
 PLUGIN_NAME="agent-kit"
 MANIFEST_NAME=".agent-kit-manifest"
 
@@ -96,6 +96,12 @@ check_dependencies() {
     echo "  [ok] gh ($(gh --version | head -n 1 | awk '{print $3}'))"
   else
     echo "  [warn] gh (GitHub CLI) not found (needed for create-pr and ship-pr skills) — install via: brew install gh (macOS) or https://cli.github.com/" >&2
+  fi
+
+  if command -v shellcheck >/dev/null 2>&1; then
+    echo "  [ok] shellcheck ($(shellcheck --version | awk '/^version:/ {print $2}'))"
+  else
+    echo "  [warn] shellcheck not found (needed to lint scripts/*.sh as in CI) — install via: brew install shellcheck (macOS) or your system package manager" >&2
   fi
 
   if [[ "$missing_required" -ne 0 ]]; then
@@ -266,6 +272,7 @@ uninstall_agy() {
   fi
   if [[ -d "${AGY_CONFIG_DIR}/agents" ]]; then
     for entry in "${AGY_CONFIG_DIR}/agents"/*; do
+      [[ -e "$entry" || -L "$entry" ]] || continue
       if is_our_legacy_symlink "$entry"; then
         echo "  [remove] $entry"
         run rm "$entry"
@@ -337,6 +344,7 @@ uninstall_claude() {
   for subdir in skills agents; do
     if [[ -d "${CLAUDE_CONFIG_DIR}/${subdir}" ]]; then
       for entry in "${CLAUDE_CONFIG_DIR}/${subdir}"/*; do
+        [[ -e "$entry" || -L "$entry" ]] || continue
         if is_our_legacy_symlink "$entry"; then
           echo "  [remove] $entry"
           run rm "$entry"

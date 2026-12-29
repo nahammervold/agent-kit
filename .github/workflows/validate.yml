@@ -27,10 +27,16 @@ jobs:
           test ! -e "$TMP_HOME/.gemini/config/plugins/agent-kit"
           test ! -e "$TMP_HOME/.claude/skills/pr-review"
 
-          # Pre-seed a live foreign symlink that must NOT be overwritten
-          mkdir -p "$TMP_HOME/.claude/agents"
+          # Pre-seed a live foreign symlink (must NOT be overwritten) and a legacy repo symlink (must be replaced with a copy)
+          mkdir -p "$TMP_HOME/.claude/agents" "$TMP_HOME/.claude/skills"
           touch "$TMP_HOME/foreign-agent.md"
           ln -s "$TMP_HOME/foreign-agent.md" "$TMP_HOME/.claude/agents/code-reviewer.md"
+          ln -s "$PWD/skills/pr-review" "$TMP_HOME/.claude/skills/pr-review"
+
+          # Pre-seed a stale managed entry that must be pruned on install
+          mkdir -p "$TMP_HOME/.claude/skills/removed-skill"
+          touch "$TMP_HOME/.claude/skills/removed-skill/SKILL.md"
+          echo "skills/removed-skill" > "$TMP_HOME/.claude/.agent-kit-manifest"
 
           # Install and verify idempotency (copied, not symlinked)
           HOME="$TMP_HOME" ./scripts/install.sh
@@ -40,6 +46,7 @@ jobs:
           test -f "$TMP_HOME/.gemini/config/plugins/agent-kit/skills/pr-review/SKILL.md"
           test -d "$TMP_HOME/.claude/skills/pr-review"
           test ! -L "$TMP_HOME/.claude/skills/pr-review"
+          test ! -e "$TMP_HOME/.claude/skills/removed-skill"
           test -f "$TMP_HOME/.claude/rules/agent-kit-AGENTS.md"
           test "$(readlink "$TMP_HOME/.claude/agents/code-reviewer.md")" = "$TMP_HOME/foreign-agent.md"
 

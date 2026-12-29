@@ -12,7 +12,7 @@ Guide a pull request from manual review through reviewer assignment, approval ve
 
 ## Supported Actions
 
-Run whichever stage the user requests (or check current PR state via `gh pr view --json state,isDraft,reviewDecision,mergeable,statusCheckRollup,reviewRequests,url` first):
+Run whichever stage the user requests (or check current PR state via `gh pr view --json state,isDraft,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup,reviewRequests,url` first):
 
 ### 1. Mark Ready & Assign Reviewers
 - If the PR is still a draft and the user is ready for review, mark it ready:
@@ -25,8 +25,8 @@ Run whichever stage the user requests (or check current PR state via `gh pr view
 Before merging, verify **all** of the following via `gh pr view` / `gh pr checks`:
 - PR is **not** a draft.
 - Required CI/status checks are **passing** (no failing or pending required checks).
-- Review decision is **APPROVED** (no unresolved change requests or blocking review threads).
-- Branch has no merge conflicts (`mergeable: MERGEABLE`).
+- Review decision is `APPROVED` (note: `reviewDecision` does not expose unresolved inline review threads—check via GitHub GraphQL or ask the user to confirm threads are resolved if needed).
+- Branch has no merge conflicts (`mergeable: MERGEABLE`) and is not blocked by branch protections (`mergeStateStatus` is `CLEAN` or equivalent).
 
 If any gate fails, stop and report exactly what is blocking the merge.
 
