@@ -68,6 +68,7 @@ Built around a full **Scaffold → Plan → TDD → Review → Fix → Draft PR 
 | `create-pr` | Runs pre-flight checks, pushes branch, and opens a **Draft PR** via `gh` |
 | `ship-pr` | Marks PR ready, assigns reviewers, verifies CI/approvals, and confirms merge (defaults to rebase + delete branch) |
 | `debug-issue` | Evidence-driven debugging loop (reproduce → isolate root cause → regression test → minimal fix) |
+| `refactor-code` | Behavior-preserving refactoring with safety-net tests, small reversible steps, and strict scope control |
 
 ### Subagents
 | Subagent | Role |
@@ -91,6 +92,7 @@ Natural-language prompts auto-activate the right skill in **both** tools. If you
 | **5. Create Draft PR** | `Use create-pr to open a draft PR.` | `/create-pr` | Runs pre-flight checks, pushes branch, and opens a **Draft PR** via `gh pr create --draft` with summary, test plan, and rollout/rollback notes. |
 | **6. Manual Review → Assign → Merge** | *(Review the Draft PR yourself on GitHub, then:)*<br>`Use ship-pr to mark ready and assign @teammate.`<br>*(Once approved:)*<br>`Use ship-pr to merge this PR.` | *(Review the Draft PR yourself on GitHub, then:)*<br>`/ship-pr mark ready and assign @teammate`<br>*(Once approved:)*<br>`/ship-pr merge` | Marks ready (`gh pr ready`), assigns reviewers (`gh pr edit --add-reviewer`), verifies CI + approvals + no conflicts, and **asks to confirm before merging** (recommending **Rebase and merge + delete branch**). |
 | **Ad-hoc: Debug** | `Use debug-issue to investigate why <test/error> is failing.` *(or delegate to `debugger`)* | `/debug-issue investigate why <test/error> is failing` *(or `Use the debugger agent`)* | Gathers evidence, reproduces deterministically at the lowest test-pyramid tier, isolates root cause, and applies a minimal fix with a regression test. |
+| **Ad-hoc: Refactor** | `Use refactor-code to simplify <module/file>.` | `/refactor-code simplify <module/file>` | Confirms scope and baseline green tests, adds characterization tests where needed, refactors in small behavior-preserving steps, and re-verifies callers and tests. |
 
 > **Tip:** You can also just describe what you want in plain English in either tool (e.g., *"Plan this feature"*, *"Implement using TDD"*, *"Review my diff"*, *"Open a draft PR"*, *"Assign @alice and mark ready"*)—both `agy` and Claude Code match the skill `description` automatically.
 
