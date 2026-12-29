@@ -21,6 +21,7 @@ Follow a disciplined, evidence-driven debugging loop—never guess blindly or pa
 2. **Reproduce deterministically**:
    - Reproduce the failure locally before changing production code.
    - Capture the reproduction as a failing test at the lowest test-pyramid tier that reproduces it (**Unit** > **Integration** > **E2E**), checking existing test files first and extending them before creating new ones.
+   - **Host/environment fallback**: If the issue only reproduces on the user's host or an environment the agent cannot access directly (e.g., OS/GUI, device, sandboxed network/auth), generate a minimal, safe, **standalone repro script** (e.g., in `/tmp` or a gitignored path) that prints clear `PASS`/`FAIL` output and exits non-zero on failure. Iterate with the user until it reliably reproduces the bug, then re-run it after the fix to verify.
 3. **Isolate & verify the root cause**:
    - Form 1–3 explicit, testable hypotheses and narrow down with targeted code reading, minimal instrumentation, or `git bisect`—avoid shotgun edits.
    - For complex bugs (concurrency/race conditions, memory leaks, unfamiliar modules), you may delegate read-only root-cause investigation to the `debugger` subagent if available.
@@ -30,7 +31,7 @@ Follow a disciplined, evidence-driven debugging loop—never guess blindly or pa
    - Check for sibling bug sites or related edge cases (e.g., race conditions, null/empty inputs, rollback/compatibility impact).
 5. **Verify & clean up**:
    - Confirm the new/extended regression test now passes and run the full relevant test suite and linters, reporting exact commands and pass/fail results.
-   - Remove any temporary debug logging or instrumentation.
+   - Remove any temporary debug logging, instrumentation, or standalone repro scripts.
    - Update doc comments or project documentation if public behavior changed.
 
 ## Output Format
