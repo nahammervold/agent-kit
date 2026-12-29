@@ -29,8 +29,11 @@ Create a minimal, immediately runnable project foundation that follows team rule
      - Installs project dependencies when safe/possible
      - Is safe to run repeatedly with zero destructive side effects
    - Executable `scripts/test.sh` (`chmod +x`) wrapping the project's lint, typecheck, and test checks (mirroring CI so devs run the same command locally)
-   - Executable `scripts/deploy.sh` (`chmod +x`) **when the project has a deploy target**—idempotent, supports `--dry-run` when feasible, checks required CLI/auth, and never hardcodes secrets
-   - CI/CD pipeline config (e.g., `.github/workflows/ci.yml`) when opted in, running the same checks as `./scripts/test.sh` (plus optional deploy job wired to secrets/environments rather than hardcoded credentials)
+   - Executable `scripts/deploy.sh` (`chmod +x`) **when the project has a deploy target**—idempotent, supports `--dry-run` when feasible, checks that the pinned CLI and auth (CI env/OIDC or local login) are present, and never hardcodes secrets
+   - CI/CD pipeline config when opted in:
+     - **Separate CI from deploy**: `ci.yml` runs `./scripts/test.sh` on PRs/pushes with `permissions: contents: read` and no deploy secrets; `deploy.yml` runs only on `main`/tags/`workflow_dispatch` with a concurrency group and GitHub Environment
+     - **Pin CLI versions**: prefer project-local devDependencies (e.g., `firebase-tools` via `npx`) or explicit pinned versions so local and CI match
+     - **Non-interactive CI auth**: prefer keyless OIDC / Workload Identity Federation over long-lived keys or deprecated CLI tokens; fall back to least-privilege GitHub Environment secrets, and call `./scripts/deploy.sh` as the single source of truth
    - Framework/language config with strict type-checking and linting enabled
    - Minimal working entrypoint with concise, idiomatic doc comments on every public/exported symbol
    - At least one fast smoke/unit test wired to the project's test command
