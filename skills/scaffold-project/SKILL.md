@@ -29,22 +29,24 @@ Create a minimal, immediately runnable project foundation that follows team rule
      - Installs project dependencies when safe/possible
      - Is safe to run repeatedly with zero destructive side effects
    - Executable `scripts/test.sh` (`chmod +x`) wrapping the project's lint, typecheck, and test checks (mirroring CI so devs run the same command locally)
-   - Executable `scripts/deploy.sh` (`chmod +x`) **when the project has a deploy target**—idempotent, supports `--dry-run` when feasible, checks that the pinned CLI and auth (CI env/OIDC or local login) are present, and never hardcodes secrets
+   - Executable `scripts/deploy.sh` (`chmod +x`) **when the project has a deploy target**—idempotent, supports `--dry-run` when feasible, checks that the pinned CLI and auth (CI env/OIDC or local login) are present, never hardcodes secrets, and stays macOS Bash 3.2 compatible under `set -euo pipefail` (append optional flags with `CMD+=(...)` rather than expanding potentially empty arrays)
    - CI/CD pipeline config when opted in:
      - **Separate CI from deploy**: `ci.yml` runs `./scripts/test.sh` on PRs/pushes with `permissions: contents: read` and no deploy secrets; `deploy.yml` runs only on `main`/tags/`workflow_dispatch` with a concurrency group and GitHub Environment
      - **Pin CLI versions**: prefer project-local devDependencies (e.g., `firebase-tools` via `npx`) or explicit pinned versions so local and CI match
      - **Non-interactive CI auth**: prefer keyless OIDC / Workload Identity Federation over long-lived keys or deprecated CLI tokens; fall back to least-privilege GitHub Environment secrets, and call `./scripts/deploy.sh` as the single source of truth
+     - **GitHub Actions `if:` scoping**: never reference `secrets.*` inside `if:` expressions (invalid workflow syntax). Store non-secret identifiers (`GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, project IDs) as GitHub **Variables (`vars.*`)**, and place any variable referenced by a job-level `if:` (e.g., `if: vars.FIREBASE_PROJECT_ID != ''`) at the **repository** level (since `environment:` is not bound until after job-level `if:` is evaluated)
+     - **Firebase WIF checklist**: when deploying to Firebase via OIDC, enable `iam`, `iamcredentials`, `sts`, `firebase`, `serviceusage`, `firebasehosting`, and `firebaserules` APIs, and grant the deploy service account `roles/firebasehosting.admin`, `roles/firebaserules.admin`, `roles/firebase.viewer`, and `roles/serviceusage.serviceUsageConsumer` (plus `roles/iam.workloadIdentityUser` scoped to `attribute.repository/<owner>/<repo>`)
    - Framework/language config with strict type-checking and linting enabled
    - Minimal working entrypoint with concise, idiomatic doc comments on every public/exported symbol
    - At least one fast smoke/unit test wired to the project's test command
 4. **Apply PWA mode (when building a Progressive Web App)**:
    - Configure web app manifest (`name`, `short_name`, `display: standalone`, `theme_color`, `background_color`, and icon entries/placeholders)
-   - Configure service worker and offline caching (e.g., `vite-plugin-pwa` for Vite apps) with a clear update strategy
+   - Configure service worker and offline caching (e.g., `vite-plugin-pwa` for Vite apps) with a clear update strategy; if the app already has a custom `public/sw.js` (e.g., for Web Push), add network-first HTML navigation fallback + stale-while-revalidate static asset caching with cache-version cleanup on `activate` rather than overwriting push handlers
    - Add mobile-first viewport and Apple/installability meta tags (`viewport-fit=cover`, safe-area inset support)
    - Include hosting/backend config stubs (e.g., `firebase.json`, security rules, emulator/test config) **only** if requested
 5. **Verify before finishing**:
    - Run `./scripts/setup.sh`, `./scripts/test.sh` (or the project's test/lint/typecheck commands), and the production build
-   - If a deploy script was generated, verify its syntax and `--dry-run` path if available (never deploy to production during scaffolding)
+   - If a deploy script was generated, verify its syntax (`bash -n`) and `--dry-run` path both with and without optional flags (never deploy to production during scaffolding)
    - Report the exact commands run and whether each passed
    - If the user opted into git, initialize the repo and create a clean initial commit (never commit secrets or local env files)
 6. **Hand off to the workflow loop**: Summarize what was created, call out any manual steps left (e.g., generating final app icons or creating cloud project keys), and suggest `plan-feature` as the next step.
