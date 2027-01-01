@@ -173,7 +173,9 @@ if rules_dir.exists():
         if entry.name.startswith(".") or not entry.is_file() or entry.suffix != ".md":
             continue
         first_line = entry.read_text(encoding="utf-8").splitlines()[:1]
-        if first_line and first_line[0].strip() == "---":
+        if entry.name not in ("AGENTS.md", "GEMINI.md"):
+            warn(f"{entry}: non-AGENTS.md/GEMINI.md rule file requires 'trigger' frontmatter in agy; consolidate into rules/AGENTS.md for cross-tool portability")
+        elif first_line and first_line[0].strip() == "---":
             warn(f"{entry}: contains YAML frontmatter — rule frontmatter schemas differ between agy and Claude Code; prefer plain Markdown for shared rules")
 
 print(f"Validation complete: {errors} error(s), {warnings} warning(s).")

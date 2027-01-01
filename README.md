@@ -80,7 +80,7 @@ Built around a full **Scaffold → Plan → TDD → Review → Fix → Draft PR 
 
 ## Example Workflow (Antigravity & Claude Code)
 
-Natural-language prompts auto-activate the right skill in **both** tools. If you prefer explicit invocation, name the skill/subagent in Antigravity (`agy`) or use `/<skill-name>` slash commands in Claude Code.
+Natural-language prompts auto-activate the right skill in **both** tools. If you prefer explicit invocation, `/<skill-name>` slash commands work in both Claude Code and Antigravity (`agy`), or you can name the skill/subagent directly in your prompt.
 
 | Stage | Antigravity (`agy`) Prompt | Claude Code Prompt | What Happens |
 | :--- | :--- | :--- | :--- |

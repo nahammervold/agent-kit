@@ -13,7 +13,7 @@ Systematically triage, fix, and verify findings from an agent review (`pr-review
 ## Steps
 
 1. **Gather & triage findings**:
-   - List all findings grouped by severity (`Blocker`, `High`, `Suggestion`, `Nit`). For human PR feedback, pull top-level comments via `gh pr view --comments` and inline review comments via `gh api repos/{owner}/{repo}/pulls/<pr>/comments` (or ask if offline).
+   - List all findings grouped by severity (`Blocker`, `High`, `Suggestion`, `Nit`). For human PR feedback, pull top-level comments via `gh pr view --comments` and inline review comments via `gh api --paginate repos/{owner}/{repo}/pulls/<pr>/comments` (or ask if offline).
    - Verify each finding against the actual code—push back clearly with evidence if a finding is a false positive or out of scope rather than blindly applying it.
    - Fix **Blocker** and **High** items first; apply **Suggestion** and **Nit** items when they clearly simplify or improve the code (ask the user if a suggestion expands scope).
 2. **Fix with regression tests (TDD)**:

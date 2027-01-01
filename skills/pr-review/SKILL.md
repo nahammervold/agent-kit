@@ -13,7 +13,7 @@ Perform a structured, **3-pass** review of the current branch or diff, followed 
 
 ## Preparation
 
-1. Inspect the full diff against the default/target branch (e.g., `git diff main...HEAD`, `master...HEAD`, or the requested range) and list all changed files.
+1. Inspect the full diff against the default/target branch **including any uncommitted or untracked changes** (e.g., `git diff main...HEAD` for committed branch changes, plus `git status --short`, `git diff`, `git diff --cached`, and new untracked files if the working tree isn't clean) and list all changed files.
 2. Read surrounding context for non-trivial changes—don't review hunks in isolation when invariants live elsewhere in the file or module.
 3. Skip checks that clearly do not apply to the diff (e.g., memory/concurrency passes on pure documentation or static config changes).
 4. **Execution strategy**: For small or medium diffs, run Passes 1–3 sequentially inline. For large or high-risk diffs (many files, critical security, concurrency, or migration changes), if subagent delegation is available, you may run Passes 1–3 in parallel using separate read-only subagents so each pass gets a fresh context window without anchoring bias, then merge the results in the Final Synthesis.
